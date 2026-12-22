@@ -1,0 +1,136 @@
+name: rust
+
+on:
+  push:
+    branches:
+      - main
+    paths: &paths
+      - .github/workflows/rust.yaml
+      - "**/Cargo.toml"
+      - "**/Cargo.lock"
+      - "**/README.md"
+      - rust-toolchain.toml
+      - clippy.toml
+      - deny.toml
+      - src/**
+      - crates/**
+      - examples/**
+      - fuzz/**
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: "-D warnings"
+  MSRV: "1.89"
+  FUZZ_TOOLCHAIN: nightly-2026-08-03
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: set up rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          cache: false
+
+      - name: check formatting
+        run: cargo fmt --all -- --check
+
+  check:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: clippy
+            run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+          - task: features
+            run: |
+              cargo clippy --package scimitar --locked -- -D warnings
+              cargo clippy --package scimitar --features filter --locked -- -D warnings
+          - task: test
+            run: |
+              cargo nextest run --workspace --all-features --locked
+              cargo test --workspace --all-features --locked --doc
+          - task: msrv
+            run: |
+              rustup toolchain install "$MSRV" --profile minimal
+              cargo "+$MSRV" check --workspace --all-targets --all-features --locked
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: set up rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          cache: false
+
+      - name: cache rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: rust-${{ matrix.task }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: install nextest
+        if: matrix.task == 'test'
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-nextest@0.9.120
+
+      - name: run ${{ matrix.task }}
+        run: ${{ matrix.run }}
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: check licenses, advisories and sources
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          arguments: --all-features --locked
+
+  fuzz:
+    name: fuzz ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - filter
+          - path
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: install the nightly toolchain
+        run: rustup toolchain install "$FUZZ_TOOLCHAIN" --profile minimal
+
+      - name: install cargo-fuzz
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-fuzz@0.13.2
+
+      - name: fuzz for one minute
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p "fuzz/corpus/$TARGET"
+          cargo "+$FUZZ_TOOLCHAIN" fuzz run "$TARGET" "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" -- \
+            -max_total_time=60 -max_len=600
