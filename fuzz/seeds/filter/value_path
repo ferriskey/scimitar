@@ -1,0 +1,1 @@
+userName eq "a" and not (emails[type eq "work" and value co "@"] or meta.created gt "2011-05-13T04:42:34Z")
