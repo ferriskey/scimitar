@@ -1,0 +1,33 @@
+[package]
+name = "scimitar-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4.10"
+scimitar-filter = { path = "../crates/scimitar-filter" }
+serde_json = "1.0.145"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bin]]
+name = "filter"
+path = "fuzz_targets/filter.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "path"
+path = "fuzz_targets/path.rs"
+test = false
+doc = false
+bench = false

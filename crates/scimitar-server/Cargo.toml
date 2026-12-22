@@ -1,0 +1,32 @@
+[package]
+name = "scimitar-server"
+description = "SCIM 2.0 provisioning server for axum: PATCH, ETag, pagination, projection and bulk (RFC 7644)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+include = ["/src/**", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+[dependencies]
+axum = { workspace = true, features = ["query"] }
+percent-encoding.workspace = true
+scimitar-filter.workspace = true
+scimitar-types.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tower.workspace = true
+
+[lints]
+workspace = true

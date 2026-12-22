@@ -1,0 +1,24 @@
+[package]
+name = "scimitar-filter"
+description = "SCIM 2.0 filter and attribute path parser, evaluator and visitor (RFC 7644)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+include = ["/src/**", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+[dependencies]
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

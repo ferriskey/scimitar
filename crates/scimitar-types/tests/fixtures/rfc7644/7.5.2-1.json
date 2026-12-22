@@ -1,0 +1,8 @@
+{
+  "schemas": [
+    "urn:ietf:params:scim:api:messages:2.0:Error"
+  ],
+  "detail": "Query filter involving 'name' is restricted or confidential",
+  "scimType": "sensitive",
+  "status": "404"
+}

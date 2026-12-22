@@ -1,0 +1,86 @@
+[workspace]
+resolver = "3"
+members = [".", "crates/*"]
+default-members = [".", "crates/*"]
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+publish = false
+repository = "https://github.com/ferriskey/scimitar"
+keywords = ["scim", "provisioning", "identity", "rfc7643", "rfc7644"]
+categories = ["authentication", "web-programming"]
+
+[workspace.dependencies]
+scimitar-types = { version = "0.1.0", path = "crates/scimitar-types" }
+scimitar-filter = { version = "0.1.0", path = "crates/scimitar-filter" }
+scimitar-server = { version = "0.1.0", path = "crates/scimitar-server" }
+axum = { version = "0.8.9", default-features = false }
+http-body-util = "0.1.3"
+percent-encoding = "2.3.2"
+proptest = "1.7.0"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+thiserror = "2.0.17"
+time = { version = "0.3.47", default-features = false, features = ["std", "formatting", "parsing"] }
+tokio = { version = "1.48.0", default-features = false }
+tower = { version = "0.5.2", default-features = false, features = ["util"] }
+tracing = { version = "0.1.41", default-features = false, features = ["std"] }
+uuid = { version = "1.18.1", features = ["v7"] }
+zeroize = { version = "1.8.2", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+panic = "warn"
+string_slice = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+[package]
+name = "scimitar"
+description = "SCIM 2.0 toolkit (RFC 7643, RFC 7644): data model, filters and an axum provisioning server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+include = ["/src/**", "/examples/**", "/README.md", "/CHANGELOG.md", "/LICENSE"]
+
+[features]
+default = []
+filter = ["dep:scimitar-filter"]
+server = ["filter", "dep:scimitar-server"]
+
+[dependencies]
+scimitar-types.workspace = true
+scimitar-filter = { workspace = true, optional = true }
+scimitar-server = { workspace = true, optional = true }
+
+[dev-dependencies]
+axum = { workspace = true, features = ["http1", "tokio"] }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
+
+[[example]]
+name = "inmemory_server"
+required-features = ["server"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true

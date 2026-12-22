@@ -1,0 +1,21 @@
+{
+  "schemas": [
+    "urn:ietf:params:scim:schemas:core:2.0:Group"
+  ],
+  "id": "e9e30dba-f08f-4109-8486-d5c6a331660a",
+  "displayName": "Tour Guides",
+  "meta": {
+    "resourceType": "Group",
+    "created": "2011-08-01T18:29:49.793Z",
+    "lastModified": "2011-08-01T20:31:02.315Z",
+    "location": "https://example.com/v2/Groups/e9e30dba-f08f-4109-8486-d5c6a331660a",
+    "version": "W/\"lha5bbazU3fNvfe5\""
+  },
+  "members": [
+    {
+      "value": "92b725cd-9465-4e7d-8c16-01f8e146b87a",
+      "$ref": "https://example.com/v2/Users/92b725cd-9465-4e7d-8c16-01f8e146b87a",
+      "type": "User"
+    }
+  ]
+}
