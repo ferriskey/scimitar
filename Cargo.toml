@@ -18,10 +18,13 @@ categories = ["authentication", "web-programming"]
 scimitar-types = { version = "0.1.0", path = "crates/scimitar-types" }
 scimitar-filter = { version = "0.1.0", path = "crates/scimitar-filter" }
 scimitar-server = { version = "0.1.0", path = "crates/scimitar-server" }
+scimitar-client = { version = "0.1.0", path = "crates/scimitar-client" }
 axum = { version = "0.8.9", default-features = false }
+fastrand = "2.3.0"
 http-body-util = "0.1.3"
 percent-encoding = "2.3.2"
 proptest = "1.7.0"
+reqwest = { version = "0.13.1", default-features = false }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
 thiserror = "2.0.17"
@@ -48,7 +51,7 @@ unwrap_used = "warn"
 
 [package]
 name = "scimitar"
-description = "SCIM 2.0 toolkit (RFC 7643, RFC 7644): data model, filters and an axum provisioning server"
+description = "SCIM 2.0 toolkit (RFC 7643, RFC 7644): data model, filters, axum provisioning server and client"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -64,11 +67,13 @@ include = ["/src/**", "/examples/**", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 default = []
 filter = ["dep:scimitar-filter"]
 server = ["filter", "dep:scimitar-server"]
+client = ["dep:scimitar-client"]
 
 [dependencies]
 scimitar-types.workspace = true
 scimitar-filter = { workspace = true, optional = true }
 scimitar-server = { workspace = true, optional = true }
+scimitar-client = { workspace = true, optional = true }
 
 [dev-dependencies]
 axum = { workspace = true, features = ["http1", "tokio"] }
@@ -78,6 +83,10 @@ tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
 [[example]]
 name = "inmemory_server"
 required-features = ["server"]
+
+[[example]]
+name = "provision"
+required-features = ["client"]
 
 [package.metadata.docs.rs]
 all-features = true
