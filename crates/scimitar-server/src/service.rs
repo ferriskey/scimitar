@@ -234,15 +234,18 @@ impl<T: Tenant, P> Service<T, P> {
         );
         let request: PatchRequest = typed(envelope)?;
         let patch = self.config.compile_patch_within::<R>(&request, budget)?;
-        let patched: R = self
-            .provider
-            .patch(context, id, &patch, precondition)
-            .await
-            .map_err(|error| ScimError::from_provider(error, Some(id)))?;
         let is_quiet = R::NAME == Group::NAME
             && self.config.group_patch_response == PatchResponse::NoContent
             && view.projection.is_default();
         view.omits_body |= is_quiet;
+        if view.omits_body {
+            view.projection = Projection::none();
+        }
+        let patched: R = self
+            .provider
+            .patch(context, id, &patch, precondition, &view.projection)
+            .await
+            .map_err(|error| ScimError::from_provider(error, Some(id)))?;
         let status = if is_quiet {
             StatusCode::NO_CONTENT
         } else {

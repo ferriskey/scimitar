@@ -119,6 +119,7 @@ pub trait ResourceProvider<T: Tenant, R: Resource>: Send + Sync + 'static {
         id: &str,
         patch: &Patch,
         precondition: &Precondition,
+        _projection: &Projection,
     ) -> impl Future<Output = Result<R, ProviderError>> + Send {
         modify(self, context, id, precondition, |current| {
             patch.apply(current)

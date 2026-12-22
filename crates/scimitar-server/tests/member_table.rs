@@ -219,6 +219,7 @@ impl ResourceProvider<Acme, Group> for MemberTable {
         id: &str,
         patch: &Patch,
         precondition: &Precondition,
+        projection: &Projection,
     ) -> Result<Group, ProviderError> {
         let changes: Option<Vec<_>> = patch.actions().iter().map(member_changes).collect();
         let Some(changes) = changes else {
@@ -246,7 +247,7 @@ impl ResourceProvider<Acme, Group> for MemberTable {
         }
         row.revision += u64::from(has_changed);
         database.statements.extend(statements);
-        database.select(id, true)
+        database.select(id, projection.includes("members"))
     }
 }
 
@@ -355,9 +356,7 @@ async fn member_changes_become_row_changes_with_the_default_result() {
         let uri = format!("/Groups/{}", api.group("Staff", &["a", "b"]).await);
         api.patch(&uri, operations.clone()).await.expect(204);
 
-        let mut statements = table.take_statements();
-        assert_eq!(statements.pop(), Some(Statement::SelectMembers));
-        assert_eq!(statements, expected, "{operations}");
+        assert_eq!(table.take_statements(), expected, "{operations}");
         assert_eq!(
             members(&api, &uri).await,
             members(&reference, &reference_uri).await,
@@ -413,10 +412,42 @@ async fn an_overridden_patch_keeps_versions_and_preconditions() {
         .await
         .expect_error(412, None);
     assert_eq!(table.take_statements(), []);
+}
 
-    let shown = api
-        .patch(&format!("{uri}?attributes=members"), add("c"))
+#[tokio::test]
+async fn members_are_only_loaded_for_a_response_that_shows_them() {
+    let table = MemberTable::default();
+    let api = table.api();
+    let uri = format!("/Groups/{}", api.group("Staff", &["a"]).await);
+    let add = |id: &str| json!([{"op": "add", "path": "members", "value": [{"value": id}]}]);
+
+    let named = api
+        .patch(&format!("{uri}?attributes=displayName"), add("b"))
         .await
         .expect(200);
-    assert_eq!(shown.body["members"].as_array().unwrap().len(), 3);
+    assert_eq!(named.body["displayName"], "Staff");
+    assert!(named.body.get("members").is_none());
+    assert_eq!(table.take_statements(), [insert("b")]);
+
+    let bulk = json!({
+        "schemas": [scimitar_types::urn::BULK_REQUEST],
+        "Operations": [{
+            "method": "PATCH",
+            "path": uri,
+            "data": {"schemas": [scimitar_types::urn::PATCH_OP], "Operations": add("c")},
+        }],
+    });
+    let bulk = api.post("/Bulk", bulk).await.expect(200);
+    assert!(bulk.body["Operations"][0]["version"].is_string());
+    assert_eq!(table.take_statements(), [insert("c")]);
+
+    let shown = api
+        .patch(&format!("{uri}?attributes=members"), add("d"))
+        .await
+        .expect(200);
+    assert_eq!(shown.body["members"].as_array().unwrap().len(), 4);
+    assert_eq!(
+        table.take_statements(),
+        [insert("d"), Statement::SelectMembers]
+    );
 }

@@ -68,7 +68,7 @@ Implement `ResourceProvider<T, User>` and `ResourceProvider<T, Group>`. A type t
 
 `patch` has a default implementation: read, apply, `replace`, and retry if someone else wrote in between. A backend that stores group members in a table can override it and translate `patch.actions()` to `INSERT` and `DELETE`.
 
-An override checks the `Precondition`, changes `meta.version` only when a row changed, and returns the whole group with its members, since the response may contain them. For actions it does not translate, it can fall back to `modify` with `patch.apply`. [`tests/member_table.rs`](https://github.com/ferriskey/scimitar/blob/main/crates/scimitar-server/tests/member_table.rs) shows such a provider.
+An override checks the `Precondition`, changes `meta.version` only when a row changed, and returns the group with its `id` and `meta`. It only has to load the members when `projection.includes("members")` is true, which is not the case for a response without a body, such as the default 204. For actions it does not translate, it can fall back to `modify` with `patch.apply`. [`tests/member_table.rs`](https://github.com/ferriskey/scimitar/blob/main/crates/scimitar-server/tests/member_table.rs) shows such a provider.
 
 `InMemoryProvider` is for tests and demonstrations. It never stores passwords.
 

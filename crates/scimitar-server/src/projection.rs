@@ -64,6 +64,13 @@ impl Projection {
         Self::default()
     }
 
+    pub(crate) fn none() -> Self {
+        Self {
+            mode: Mode::Only,
+            selectors: Vec::new(),
+        }
+    }
+
     pub(crate) fn new(
         schema: &ResourceSchema,
         attributes: &[String],
