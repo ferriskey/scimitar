@@ -61,3 +61,18 @@ Tests are in [`compat_okta.rs`](../crates/scimitar-server/tests/compat_okta.rs).
 - Unknown attributes are refused with `invalidSyntax`, including those of a registered extension such as the enterprise one. `ServerConfig::unknown_attributes(UnknownAttributes::Ignore)` drops them instead.
 - Extensions that are not registered are stored as they are, and PATCH can change one of their attributes.
 - A `null` sub-attribute in a PATCH value clears that sub-attribute only.
+
+## Responses read by `scimitar-client`
+
+These are precautions, not observations of a given vendor. Tests are in [`normalize.rs`](../crates/scimitar-client/src/normalize.rs) unless a file is named.
+
+| Response | Handling | Test |
+| --- | --- | --- |
+| Attribute names in another case, `resources` or `operations` included | Renamed to the case of the schema | `deviations_do_not_hide_the_resource`, `a_list_envelope_is_matched_in_any_case` |
+| Attributes that are in no schema, `null` values | Dropped from users and groups. Extensions are kept | same |
+| `meta.version` that is not an entity tag | Dropped, so no `If-Match` can be sent for that resource | same |
+| `schemas` missing, incomplete or with duplicates | Completed with the schema that was asked for | `schemas_are_completed_and_deduplicated` |
+| Error with a numeric `status`, an unknown `scimType`, or a body that is not JSON | The HTTP status is used, and the members that can be read are kept | `an_error_body_is_read_as_far_as_possible` in [`error.rs`](../crates/scimitar-client/src/error.rs) |
+| Bulk result with a numeric `status`, a lowercase `method` or a malformed `version` | Read, without the version | `a_deviating_bulk_result_does_not_hide_the_others` |
+| Creation without a body, or with one that is cut off or too large | The `id` is taken from `Location` | `a_creation_keeps_its_id_when_the_body_is_unusable` in [`failures.rs`](../crates/scimitar-client/tests/failures.rs) |
+| The same page again whatever `startIndex` says | `Pages` stops with `Error::WrongPage` | `pages_follow_what_the_service_returned` in the same file |
