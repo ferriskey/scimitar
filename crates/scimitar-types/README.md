@@ -28,7 +28,7 @@ Resources and requests refuse unknown members, because a misspelled attribute th
 
 `Password` hides its content from `Debug` and erases it from memory on drop.
 
-Attribute names are matched exactly here. RFC 7643 makes them case insensitive, and `scimitar-server` normalizes the case before it deserializes.
+Attribute names are matched exactly here. RFC 7643 makes them case insensitive, and `scimitar-server` and `scimitar-client` normalize the case before they deserialize.
 
 ## Schema definitions
 
