@@ -1,0 +1,22 @@
+[workspace]
+publish = false
+git_only = true
+git_release_enable = false
+release_always = false
+semver_check = true
+
+[[package]]
+name = "scimitar"
+version_group = "scimitar"
+
+[[package]]
+name = "scimitar-types"
+version_group = "scimitar"
+
+[[package]]
+name = "scimitar-filter"
+version_group = "scimitar"
+
+[[package]]
+name = "scimitar-server"
+version_group = "scimitar"
