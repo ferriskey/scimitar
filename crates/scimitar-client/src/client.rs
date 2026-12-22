@@ -15,7 +15,7 @@ use tracing::debug;
 use crate::builder::{ClientBuilder, InvalidConfig};
 use crate::endpoint::{Endpoint, set_query};
 use crate::error::{Error, ServiceError};
-use crate::normalize::{normalize_bulk, normalize_list};
+use crate::normalize::{normalize_bulk, normalize_config, normalize_list};
 use crate::pages::Pages;
 use crate::response::{Received, Saved, typed};
 use crate::retry::{Replay, RetryPolicy, may_have_been_applied, retry_after};
@@ -208,7 +208,8 @@ impl<A: TokenProvider> ScimClient<A> {
 
     pub async fn service_provider_config(&self) -> Result<ServiceProviderConfig, Error> {
         let url = self.inner.endpoint.join("/ServiceProviderConfig");
-        self.send(Call::new(Method::GET, url)).await?.message()
+        let config = self.send(Call::new(Method::GET, url)).await?.message()?;
+        serde_json::from_value(normalize_config(config)).map_err(Error::decode)
     }
 
     async fn token(&self, rejected: Option<&BearerToken>) -> Result<BearerToken, Error> {

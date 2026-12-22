@@ -85,7 +85,6 @@ fn classify(error: &Error) -> Failure {
         Error::Transport(_) => Failure::Unknown,
         Error::Service(error) => match error.status {
             StatusCode::TOO_MANY_REQUESTS => Failure::Refused,
-            StatusCode::SERVICE_UNAVAILABLE if error.retry_after.is_some() => Failure::Refused,
             StatusCode::BAD_GATEWAY
             | StatusCode::SERVICE_UNAVAILABLE
             | StatusCode::GATEWAY_TIMEOUT => Failure::Unknown,

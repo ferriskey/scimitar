@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use scimitar_types::{
@@ -15,6 +16,27 @@ const META: [&str; 5] = [
     "lastModified",
     "location",
     "version",
+];
+
+const CONFIG: [&str; 18] = [
+    "documentationUri",
+    "patch",
+    "bulk",
+    "filter",
+    "changePassword",
+    "sort",
+    "etag",
+    "authenticationSchemes",
+    "meta",
+    "supported",
+    "maxOperations",
+    "maxPayloadSize",
+    "maxResults",
+    "type",
+    "name",
+    "description",
+    "specUri",
+    "primary",
 ];
 
 static USER: LazyLock<Schema> = LazyLock::new(user_schema);
@@ -77,6 +99,25 @@ pub(crate) fn normalize_bulk(response: Value) -> Value {
         }
     }
     response
+}
+
+pub(crate) fn normalize_config(config: Value) -> Value {
+    envelope(
+        renamed_throughout(config),
+        urn::SERVICE_PROVIDER_CONFIG,
+        &[],
+    )
+}
+
+fn renamed_throughout(value: Value) -> Value {
+    match renamed(value, &CONFIG) {
+        Value::Object(members) => members
+            .into_iter()
+            .map(|(name, member)| (name, renamed_throughout(member)))
+            .collect(),
+        Value::Array(items) => items.into_iter().map(renamed_throughout).collect(),
+        simple => simple,
+    }
 }
 
 fn bulk_result(operation: Value) -> Value {
@@ -179,13 +220,14 @@ fn meta(value: &Value) -> Value {
 
 fn declared_schemas(declared: Option<&Value>, core: &str) -> Value {
     let mut uris = vec![core];
+    let mut known = HashSet::from([core.to_ascii_lowercase()]);
     for uri in declared
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
     {
-        if !uris.iter().any(|known| known.eq_ignore_ascii_case(uri)) {
+        if known.insert(uri.to_ascii_lowercase()) {
             uris.push(uri);
         }
     }
@@ -194,7 +236,7 @@ fn declared_schemas(declared: Option<&Value>, core: &str) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use scimitar_types::{BulkMethod, BulkResponse, Group, User};
+    use scimitar_types::{BulkMethod, BulkResponse, Group, ServiceProviderConfig, User};
     use serde_json::{from_value, json};
 
     use super::*;
@@ -255,6 +297,25 @@ mod tests {
             list,
             json!({"schemas": [urn::LIST_RESPONSE], "totalResults": 1, "Resources": [{}]})
         );
+    }
+
+    #[test]
+    fn configuration_names_are_matched_in_any_case() {
+        let config = normalize_config(json!({
+            "Patch": {"Supported": true},
+            "BULK": {"supported": true, "maxoperations": 10, "maxPayloadSize": 1000},
+            "filter": {"supported": true, "MaxResults": 50},
+            "changepassword": {"supported": false},
+            "sort": {"supported": false},
+            "ETag": {"supported": true},
+            "authenticationSchemes": [
+                {"Type": "oauthbearertoken", "name": "Bearer", "description": "Token"},
+            ],
+        }));
+        let config: ServiceProviderConfig = from_value(config).unwrap();
+        assert!(config.patch.supported);
+        assert_eq!(config.bulk.max_operations, 10);
+        assert_eq!(config.authentication_schemes.len(), 1);
     }
 
     #[test]

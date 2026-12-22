@@ -74,7 +74,6 @@ async fn a_refused_request_is_sent_again() {
     let refusals = [
         Answer::new(429),
         Answer::new(429).header("retry-after", "0"),
-        Answer::new(503).header("retry-after", "0"),
     ];
     for refusal in refusals {
         let created = Answer::new(201).json(&stored("1"));
@@ -88,7 +87,8 @@ async fn a_refused_request_is_sent_again() {
 #[tokio::test]
 async fn a_write_with_an_unknown_outcome_is_not_repeated() {
     for code in [502, 503, 504] {
-        let service = Service::answering([Answer::new(code), Answer::new(200)]).await;
+        let failure = || Answer::new(code).header("retry-after", "0");
+        let service = Service::answering([failure(), Answer::new(200)]).await;
         let error = service
             .client()
             .create(&User::new("ada"))
@@ -97,7 +97,7 @@ async fn a_write_with_an_unknown_outcome_is_not_repeated() {
         assert_eq!(status(&error), code);
         assert_eq!(service.count(), 1);
 
-        let service = Service::answering([Answer::new(code), Answer::new(200)]).await;
+        let service = Service::answering([failure(), Answer::new(200)]).await;
         let error = service
             .client()
             .patch::<User>("1", &deactivate(), None)
@@ -106,7 +106,7 @@ async fn a_write_with_an_unknown_outcome_is_not_repeated() {
         assert_eq!(status(&error), code);
         assert_eq!(service.count(), 1);
 
-        let service = Service::answering([Answer::new(code), Answer::new(200)]).await;
+        let service = Service::answering([failure(), Answer::new(200)]).await;
         let request = BulkRequest {
             schemas: BulkRequestSchema,
             fail_on_errors: None,
@@ -515,6 +515,15 @@ async fn deviating_envelopes_are_read() {
     let service = Service::answering([
         Answer::new(200).json(&json!({"totalResults": 1, "resources": [stored("1")]})),
         Answer::new(200).json(&json!({"operations": [{"method": "post", "status": 201}]})),
+        Answer::new(200).json(&json!({
+            "PATCH": {"supported": true},
+            "bulk": {"supported": false, "maxOperations": 0, "maxPayloadSize": 0},
+            "filter": {"supported": false, "maxResults": 0},
+            "changePassword": {"supported": false},
+            "sort": {"supported": false},
+            "etag": {"supported": false},
+            "authenticationSchemes": [],
+        })),
     ])
     .await;
     let client = service.client();
@@ -527,4 +536,6 @@ async fn deviating_envelopes_are_read() {
     };
     let response = client.bulk(&request).await.unwrap();
     assert_eq!(response.operations[0].status, 201);
+    let config = client.service_provider_config().await.unwrap();
+    assert!(config.patch.supported);
 }

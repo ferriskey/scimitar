@@ -53,7 +53,7 @@ The `version` argument is sent as `If-Match`. The service then answers 412 if th
 
 `User` and `Group` need `userName` and `displayName` to be decoded. When you restrict a search with `attributes`, keep these two, or use `excluded_attributes`.
 
-`bulk` sends the request as it is. The limits of the service are in `service_provider_config`.
+`bulk` sends the request as it is. The limits of the service are in `service_provider_config`. The results are in the body, so a body that cannot be read is an error although the service accepted the batch: after `Error::Transport`, `Error::Decode` or `Error::ResponseTooLarge`, look up which operations were applied.
 
 ## Tokens
 
@@ -78,14 +78,16 @@ impl TokenProvider for Vault {
 
 `token` is called before each attempt, so it has to cache. After a 401 it is called again with the rejected token. If it returns a different one the request is sent once more, otherwise the 401 is returned.
 
+All the tokens of a provider must stand for the same tenant and the same principal, because one call can use several of them. Create one client per tenant.
+
 ## Retries
 
 `RetryPolicy` makes 3 retries by default. The delay starts at 500 ms and doubles up to 30 s, and a random part of up to one half is removed from it. `Retry-After` is a minimum. When it exceeds the maximum delay the error is returned at once, with the value in `ServiceError::retry_after`.
 
 | Failure | GET, PUT, DELETE, `search` | `create`, `patch`, `bulk` |
 | --- | --- | --- |
-| No connection, 429, 503 with `Retry-After` | retried | retried |
-| Timeout, broken connection, 502, 503, 504 | retried | returned |
+| No connection, 429 | retried | retried |
+| Timeout, broken connection, 502, 503, 504, even with `Retry-After` | retried | returned |
 | Anything else, 500 included | returned | returned |
 
 In the second row the service may have applied the request. Sending a creation again could create a group twice, so the caller has to look the resource up first, for example with `find_by` on `externalId`.

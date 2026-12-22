@@ -68,11 +68,11 @@ These are precautions, not observations of a given vendor. Tests are in [`normal
 
 | Response | Handling | Test |
 | --- | --- | --- |
-| Attribute names in another case, `resources` or `operations` included | Renamed to the case of the schema | `deviations_do_not_hide_the_resource`, `a_list_envelope_is_matched_in_any_case` |
+| Attribute names in another case, `resources`, `operations` and the members of `/ServiceProviderConfig` included | Renamed to the case of the schema | `deviations_do_not_hide_the_resource`, `a_list_envelope_is_matched_in_any_case`, `configuration_names_are_matched_in_any_case` |
 | Attributes that are in no schema, `null` values | Dropped from users and groups. Extensions are kept | same |
-| `meta.version` that is not an entity tag | Dropped, so no `If-Match` can be sent for that resource | same |
+| `meta.version` that is not an entity tag | Dropped. The version is then the one of the `ETag` header, if there is a valid one | same, and `the_version_comes_from_the_header_or_the_body` in [`failures.rs`](../crates/scimitar-client/tests/failures.rs) |
 | `schemas` missing, incomplete or with duplicates | Completed with the schema that was asked for | `schemas_are_completed_and_deduplicated` |
 | Error with a numeric `status`, an unknown `scimType`, or a body that is not JSON | The HTTP status is used, and the members that can be read are kept | `an_error_body_is_read_as_far_as_possible` in [`error.rs`](../crates/scimitar-client/src/error.rs) |
 | Bulk result with a numeric `status`, a lowercase `method` or a malformed `version` | Read, without the version | `a_deviating_bulk_result_does_not_hide_the_others` |
 | Creation without a body, or with one that is cut off or too large | The `id` is taken from `Location` | `a_creation_keeps_its_id_when_the_body_is_unusable` in [`failures.rs`](../crates/scimitar-client/tests/failures.rs) |
-| The same page again whatever `startIndex` says | `Pages` stops with `Error::WrongPage` | `pages_follow_what_the_service_returned` in the same file |
+| The same page again whatever `startIndex` says | `Pages` stops with `Error::WrongPage`, provided the response has a `startIndex` or its resources have an `id` | `pages_follow_what_the_service_returned` in the same file |
