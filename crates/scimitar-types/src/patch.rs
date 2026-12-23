@@ -41,6 +41,31 @@ pub struct PatchOperation {
     pub value: Option<Value>,
 }
 
+impl PatchOperation {
+    pub fn add(path: impl Into<String>, value: Value) -> Self {
+        Self {
+            op: PatchOp::Add,
+            path: Some(path.into()),
+            value: Some(value),
+        }
+    }
+
+    pub fn replace(path: impl Into<String>, value: Value) -> Self {
+        Self {
+            op: PatchOp::Replace,
+            ..Self::add(path, value)
+        }
+    }
+
+    pub fn remove(path: impl Into<String>) -> Self {
+        Self {
+            op: PatchOp::Remove,
+            path: Some(path.into()),
+            value: None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PatchRequest {

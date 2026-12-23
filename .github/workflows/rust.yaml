@@ -62,6 +62,8 @@ jobs:
             run: |
               cargo clippy --package scimitar --locked -- -D warnings
               cargo clippy --package scimitar --features filter --locked -- -D warnings
+              cargo clippy --package scimitar --features client --locked -- -D warnings
+              cargo clippy --package scimitar-client --no-default-features --locked -- -D warnings
           - task: test
             run: |
               cargo nextest run --workspace --all-features --locked

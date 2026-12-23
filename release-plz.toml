@@ -20,3 +20,7 @@ version_group = "scimitar"
 [[package]]
 name = "scimitar-server"
 version_group = "scimitar"
+
+[[package]]
+name = "scimitar-client"
+version_group = "scimitar"
