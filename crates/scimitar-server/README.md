@@ -50,7 +50,7 @@ When the public URL depends on the tenant, `RequestContext::with_base_url` overr
 
 ## Endpoints
 
-`/Users`, `/Groups`, their `/.search`, the root `/.search`, `/Bulk`, `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`. `/Me` answers 501.
+`/Users`, `/Groups`, their `/.search`, the root `/.search`, `/Bulk`, `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`. `/Me` answers 501, and so does `/Bulk` after `ServerConfig::bulk(false)`.
 
 The router validates resources against the schema, applies PATCH, compiles filters, handles `ETag`, `If-Match` and `If-None-Match`, paginates, projects and formats errors. [`docs/compat.md`](https://github.com/ferriskey/scimitar/blob/main/docs/compat.md) lists what it tolerates from Entra ID and Okta.
 

@@ -30,6 +30,7 @@ pub struct ServerConfig {
     pub(crate) base_url: String,
     pub(crate) max_results: usize,
     pub(crate) max_payload_size: usize,
+    pub(crate) bulk: bool,
     pub(crate) max_bulk_operations: usize,
     pub(crate) max_patch_operations: usize,
     pub(crate) max_work: usize,
@@ -52,6 +53,7 @@ impl ServerConfig {
             base_url: base_url.trim_end_matches('/').to_owned(),
             max_results: 200,
             max_payload_size: 1024 * 1024,
+            bulk: true,
             max_bulk_operations: 1000,
             max_patch_operations: 1000,
             max_work: 5_000_000,
@@ -75,6 +77,12 @@ impl ServerConfig {
     #[must_use]
     pub fn max_payload_size(mut self, bytes: usize) -> Self {
         self.max_payload_size = bytes;
+        self
+    }
+
+    #[must_use]
+    pub fn bulk(mut self, supported: bool) -> Self {
+        self.bulk = supported;
         self
     }
 

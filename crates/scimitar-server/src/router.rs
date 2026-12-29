@@ -334,6 +334,12 @@ async fn bulk<T: Tenant, P: ScimProvider<T>>(
     headers: HeaderMap,
     body: Body,
 ) -> Reply {
+    if !service.config.bulk {
+        return Err(ScimError::new(
+            StatusCode::NOT_IMPLEMENTED,
+            "`/Bulk` is not supported",
+        ));
+    }
     let body = json_body(&service, &headers, body).await?;
     service.bulk(&context, body).await
 }

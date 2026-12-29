@@ -234,3 +234,28 @@ async fn the_work_budget_covers_the_whole_request() {
         .body;
     assert_eq!(statuses(&reply), ["204", "204", "204", "413", "413"]);
 }
+
+#[tokio::test]
+async fn bulk_can_be_turned_off() {
+    for (enabled, status) in [(true, 200), (false, 501)] {
+        let api = Api::with_config(ServerConfig::new(BASE).bulk(enabled)).tenant("acme");
+        let config = api.get("/ServiceProviderConfig").await.expect(200).body;
+        assert_eq!(config["bulk"]["supported"], enabled);
+
+        api.post("/Bulk", bulk(json!([create("a", "bjensen")])))
+            .await
+            .expect(status);
+        let users = api.get("/Users").await.expect(200).body;
+        assert_eq!(users["totalResults"], i32::from(enabled));
+    }
+}
+
+#[tokio::test]
+async fn a_disabled_bulk_endpoint_does_not_read_the_body() {
+    let config = ServerConfig::new(BASE).bulk(false).max_payload_size(1);
+    Api::with_config(config)
+        .tenant("acme")
+        .post("/Bulk", bulk(json!([])))
+        .await
+        .expect_error(501, None);
+}
