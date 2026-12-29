@@ -41,4 +41,6 @@ cargo +nightly fuzz run filter fuzz/corpus/filter fuzz/seeds/filter -- -max_tota
 
 ## Releases
 
-`release-plz release-pr` opens a pull request with the version bump and the changelogs. Publishing to crates.io is disabled in `Cargo.toml` and in `release-plz.toml`.
+Run `release-plz release-pr` to open a pull request with the version bump and the changelogs. Its branch starts with `release-plz-`.
+
+Merging that pull request publishes the crates to crates.io, then creates the `v<version>` tag and the GitHub release. Merging any other branch publishes nothing. A version published on crates.io cannot be replaced.
