@@ -5,7 +5,7 @@ default-members = [".", "crates/*"]
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.2"
 edition = "2024"
 rust-version = "1.89"
 license = "Apache-2.0"
@@ -15,10 +15,10 @@ keywords = ["scim", "provisioning", "identity", "rfc7643", "rfc7644"]
 categories = ["authentication", "web-programming"]
 
 [workspace.dependencies]
-scimitar-types = { version = "0.0.1", path = "crates/scimitar-types" }
-scimitar-filter = { version = "0.0.1", path = "crates/scimitar-filter" }
-scimitar-server = { version = "0.0.1", path = "crates/scimitar-server" }
-scimitar-client = { version = "0.0.1", path = "crates/scimitar-client" }
+scimitar-types = { version = "0.0.2", path = "crates/scimitar-types" }
+scimitar-filter = { version = "0.0.2", path = "crates/scimitar-filter" }
+scimitar-server = { version = "0.0.2", path = "crates/scimitar-server" }
+scimitar-client = { version = "0.0.2", path = "crates/scimitar-client" }
 axum = { version = "0.8.9", default-features = false }
 fastrand = "2.3.0"
 http-body-util = "0.1.3"
