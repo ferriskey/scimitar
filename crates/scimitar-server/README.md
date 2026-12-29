@@ -46,11 +46,11 @@ let app: axum::Router = axum::Router::new().nest("/scim/v2", scim);
 
 This crate does not authenticate. A layer in front of the router inserts a `RequestContext`, which carries the tenant and the principal, in the request extensions. A resource request without a context gets a 500, so a forgotten layer does not expose data. The discovery endpoints do not read the context: whether they are public depends on where the layer is applied.
 
-When the public URL depends on the tenant, `RequestContext::with_base_url` overrides the one of `ServerConfig`.
+When the public URL depends on the tenant, `RequestContext::with_base_url` overrides the one of `ServerConfig`. The router can be nested under a path with parameters, such as `/organizations/{id}/scim/v2`.
 
 ## Endpoints
 
-`/Users`, `/Groups`, their `/.search`, the root `/.search`, `/Bulk`, `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`. `/Me` answers 501.
+`/Users`, `/Groups`, their `/.search`, the root `/.search`, `/Bulk`, `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`. `/Me` answers 501, and so does `/Bulk` after `ServerConfig::bulk(false)`.
 
 The router validates resources against the schema, applies PATCH, compiles filters, handles `ETag`, `If-Match` and `If-None-Match`, paginates, projects and formats errors. [`docs/compat.md`](https://github.com/ferriskey/scimitar/blob/main/docs/compat.md) lists what it tolerates from Entra ID and Okta.
 

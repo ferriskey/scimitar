@@ -23,7 +23,7 @@ impl ServerConfig {
             documentation_uri: self.documentation_uri.clone(),
             patch: SUPPORTED,
             bulk: BulkSupport {
-                supported: true,
+                supported: self.bulk,
                 max_operations: self.max_bulk_operations,
                 max_payload_size: self.max_payload_size,
             },

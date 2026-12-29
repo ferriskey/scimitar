@@ -7,6 +7,7 @@
 
 mod common;
 
+use axum::Router;
 use axum::body::Body;
 use axum::http::{Method, Request};
 use common::{Acme, Api, BASE, acme, names, query};
@@ -573,6 +574,58 @@ async fn unknown_endpoints_and_methods_return_scim_errors() {
         .await
         .expect_error(405, None);
     api.get("/Me").await.expect_error(501, None);
+}
+
+#[tokio::test]
+async fn the_router_can_be_nested_under_path_parameters() {
+    let schema = format!("/Schemas/{}", urn::USER);
+    for (mount, base) in [
+        (
+            "/realms/{realm}/organizations/{org}/scim",
+            "/realms/a/organizations/42/scim",
+        ),
+        ("/organizations/{id}/scim", "/organizations/42/scim"),
+    ] {
+        let api = Api::unauthenticated(Router::new().nest(mount, acme().router()));
+        for (endpoint, body, attribute) in [
+            (
+                "/Users",
+                json!({"schemas": [urn::USER], "userName": "before"}),
+                "userName",
+            ),
+            (
+                "/Groups",
+                json!({"schemas": [urn::GROUP], "displayName": "before"}),
+                "displayName",
+            ),
+        ] {
+            let id = api
+                .post(&format!("{base}{endpoint}"), body.clone())
+                .await
+                .expect(201)
+                .id();
+            let uri = format!("{base}{endpoint}/{id}");
+            assert_eq!(api.get(&uri).await.expect(200).id(), id);
+
+            let mut replacement = body;
+            replacement[attribute] = json!("replaced");
+            api.put(&uri, replacement).await.expect(200);
+            assert_eq!(api.get(&uri).await.expect(200).body[attribute], "replaced");
+
+            let operations = json!([{"op": "replace", "path": attribute, "value": "patched"}]);
+            let status = api.patch(&uri, operations).await.status;
+            assert!(status.is_success(), "{status}");
+            assert_eq!(api.get(&uri).await.expect(200).body[attribute], "patched");
+
+            api.delete(&uri).await.expect(204);
+            api.get(&uri).await.expect_error(404, None);
+        }
+
+        let reply = api.get(&format!("{base}{schema}")).await.expect(200);
+        assert_eq!(reply.id(), urn::USER);
+        let reply = api.get(&format!("{base}/ResourceTypes/Group")).await;
+        assert_eq!(reply.expect(200).body["name"], "Group");
+    }
 }
 
 #[tokio::test]

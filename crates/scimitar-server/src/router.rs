@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::body::{Body, to_bytes};
-use axum::extract::{FromRequestParts, Path, Query, Request, State};
+use axum::extract::{FromRequestParts, Query, RawPathParams, Request, State};
 use axum::http::header::{CONTENT_TYPE, HeaderName, IF_MATCH, IF_NONE_MATCH};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode, Uri};
@@ -100,10 +100,14 @@ impl<S: Send + Sync> FromRequestParts<S> for Identifier {
     type Rejection = ScimError;
 
     async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, ScimError> {
-        Path::<String>::from_request_parts(parts, state)
+        RawPathParams::from_request_parts(parts, state)
             .await
-            .map(|Path(id)| Self(id))
-            .map_err(|_| ScimError::new(StatusCode::NOT_FOUND, "Resource not found"))
+            .ok()
+            .and_then(|parameters| {
+                let (_, id) = parameters.iter().last()?;
+                Some(Self(id.to_owned()))
+            })
+            .ok_or_else(|| ScimError::new(StatusCode::NOT_FOUND, "Resource not found"))
     }
 }
 
@@ -330,6 +334,12 @@ async fn bulk<T: Tenant, P: ScimProvider<T>>(
     headers: HeaderMap,
     body: Body,
 ) -> Reply {
+    if !service.config.bulk {
+        return Err(ScimError::new(
+            StatusCode::NOT_IMPLEMENTED,
+            "`/Bulk` is not supported",
+        ));
+    }
     let body = json_body(&service, &headers, body).await?;
     service.bulk(&context, body).await
 }
