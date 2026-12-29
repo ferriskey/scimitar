@@ -2,7 +2,7 @@
 
 A SCIM 2.0 toolkit for Rust, covering [RFC 7643](https://www.rfc-editor.org/rfc/rfc7643) (schema) and [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644) (protocol). It gives a multi-tenant application the provisioning endpoints that Microsoft Entra ID, Okta and other identity providers call, without imposing a database or an authentication scheme. It also has the client that pushes users and groups to such endpoints.
 
-The project is pre-release. Nothing is published on crates.io yet.
+The project is at an early stage. Any 0.0.x release can break the API.
 
 ## Crates
 
@@ -20,7 +20,7 @@ The project is pre-release. Nothing is published on crates.io yet.
 
 ```toml
 [dependencies]
-scimitar = { git = "https://github.com/ferriskey/scimitar", features = ["server"] }
+scimitar = { version = "0.0.1", features = ["server"] }
 ```
 
 ```rust
@@ -60,6 +60,8 @@ Rust 1.89. CI builds every crate with it. Raising it is a minor version change, 
 ## Versioning
 
 The crates follow [Semantic Versioning](https://semver.org) as Cargo applies it, and all share one version number.
+
+Every 0.0.x release bumps the last number and can contain breaking changes. Cargo treats each one as incompatible with the others, so `cargo update` does not move from one to the next. The rules below, and the one on the minimum Rust version, apply from 0.1.0:
 
 - Before 1.0, a breaking change bumps the minor version, and everything else bumps the patch version.
 - Breaking changes include the Rust API, and any change to the SCIM responses that a conforming client could observe.
